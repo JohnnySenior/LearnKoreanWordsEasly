@@ -27,9 +27,9 @@
     <section class="card">
         <h2>Oxirgi 8 hafta</h2>
         <h3 class="chart-title">Takrorlagan kartochkalar</h3>
-        <WeekBars Label="Har hafta takrorlagan kartochkalar, oxirgi 8 hafta" Points="@Points(ins.Weeks, w => w.Reviewed, "karta")" />
+        <WeekBars Label="Har hafta takrorlagan kartochkalar, oxirgi 8 hafta" Points="@InsightPoints.Weekly(ins.Weeks, w => w.Reviewed, "karta")" />
         <h3 class="chart-title">Faol kunlar</h3>
-        <WeekBars Label="Har haftadagi faol kunlar, oxirgi 8 hafta" Points="@Points(ins.Weeks, w => w.Active, "kun")" />
+        <WeekBars Label="Har haftadagi faol kunlar, oxirgi 8 hafta" Points="@InsightPoints.Weekly(ins.Weeks, w => w.Active, "kun")" />
         <p class="muted small-text">Haftalar dushanbadan (Koreya vaqti). Kartochka haftasiga bir marta sanaladi.</p>
     </section>
     @if (ins.Tests.Count > 0)
@@ -38,7 +38,7 @@
             <h2>Bo‘lim testlari</h2>
             @if (ins.Tests.Count >= 2)
             {
-                <ScoreChart Label="Bo‘lim testlari ballari, vaqt bo‘yicha" Points="@ins.Tests.Select(t => new ScoreChart.ScorePoint(t.At, t.Percent, $"{t.Unit ?? "Test"} · {Format.DayMonth(t.At)}: {t.Percent}%")).ToList()" />
+                <ScoreChart Label="Bo‘lim testlari ballari, vaqt bo‘yicha" Points="@InsightPoints.Tests(ins.Tests)" />
             }
             else
             {
@@ -148,9 +148,6 @@
         (_student, _error) = (result.Value, result.Error);
         _insights = (await Api.GetAsync<StudentInsightsDto>($"api/teacher/students/{Id}/insights")).Value;
     }
-
-    private static IReadOnlyList<TrendChart.TrendPoint> Points(IReadOnlyList<WeekPointDto> weeks, Func<WeekPointDto, int> value, string unit) =>
-        weeks.Select(w => new TrendChart.TrendPoint(Format.Day(w.WeekStart), value(w), $"{Format.Day(w.WeekStart)} haftasi: {value(w)} {unit}")).ToList();
 
     private static string Status(StudentUnitDto u) => u.Status switch
     {

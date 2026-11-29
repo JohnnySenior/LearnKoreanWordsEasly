@@ -42,7 +42,7 @@ public sealed class TeachingRiskOptions
 /// due, unit test runs, L-71 deck completion); counts and scores only — never answers, payments or logins. The group
 /// page reads a fixed number of grouped queries, whatever the group's size.
 /// </summary>
-public sealed class TeacherInsightsService(IAppDbContext db, TimeProvider time, IOptions<TeachingOptions> options)
+public sealed class TeacherInsightsService(IAppDbContext db, TimeProvider time, IOptions<TeachingOptions> options, IOptionsMonitor<Catalog.UnitOptions> units)
 {
     public const int Weeks = 8;
 
@@ -121,11 +121,8 @@ public sealed class TeacherInsightsService(IAppDbContext db, TimeProvider time, 
 
         var now = time.GetUtcNow();
         var today = KoreaTime.Day(now);
-        var weeks = WeekStarts(today);
         List<Guid> ids = [userId];
-        var days = await ActivityAsync(ids, weeks[0], ct);
-        var reviewed = await ReviewedByWeekAsync(ids, weeks, now, ct);
-        var tests = await UnitTestsAsync(ids, ct);
+        var (weekPoints, tests) = await LearnerAsync(userId, now, ct);
         var due = await TeacherService.DueOfAsync(db, ids, now, ct);
         var lastActive = await LastActiveAsync(ids, ct);
         var groups = member.Select(m => m.GroupId).ToList();
@@ -133,11 +130,34 @@ public sealed class TeacherInsightsService(IAppDbContext db, TimeProvider time, 
             .Where(d => groups.Contains(d.GroupId) && d.TeacherUserId == teacherId && d.Status == GroupDeckStatus.Published && d.DueAt != null).ToListAsync(ct);
         var late = await LateHomeworkAsync(decks, ids, now, ct);
 
-        var weekPoints = weeks.Select((start, i) => new WeekPointDto(start,
-            reviewed.Where(r => r.Week == i).Sum(r => r.Count), days.Count(d => WeekOf(weeks, d.Day) == i))).ToList();
-        return new StudentInsightsDto(weekPoints, tests.Select(t => new TestPointDto(t.At, t.Percent, t.Unit)).ToList(),
+        return new StudentInsightsDto(weekPoints, Points(tests),
             Flags(member[0].Member, today, lastActive, tests, due.GetValueOrDefault(userId), late[userId]), Options.LowScorePercent);
     }
+
+    /// <summary>
+    /// L-95: the learner's own 8 weeks and unit tests for /natijalar — the same numbers the teacher sees on the
+    /// learner's page, without a group, risk flags or active days.
+    /// </summary>
+    public async Task<MyInsightsDto> SelfAsync(Guid userId, CancellationToken ct)
+    {
+        var (weeks, tests) = await LearnerAsync(userId, time.GetUtcNow(), ct);
+        return new MyInsightsDto(weeks, Points(tests), units.CurrentValue.PassPercent);
+    }
+
+    /// <summary>One learner's weeks (cards reviewed, once a week each; active days) and finished unit tests, oldest first.</summary>
+    private async Task<(List<WeekPointDto> Weeks, List<TestRow> Tests)> LearnerAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
+    {
+        var weeks = WeekStarts(KoreaTime.Day(now));
+        List<Guid> ids = [userId];
+        var days = await ActivityAsync(ids, weeks[0], ct);
+        var reviewed = await ReviewedByWeekAsync(ids, weeks, now, ct);
+        var tests = await UnitTestsAsync(ids, ct);
+        var points = weeks.Select((start, i) => new WeekPointDto(start,
+            reviewed.Where(r => r.Week == i).Sum(r => r.Count), days.Count(d => WeekOf(weeks, d.Day) == i))).ToList();
+        return (points, tests);
+    }
+
+    private static List<TestPointDto> Points(List<TestRow> tests) => tests.Select(t => new TestPointDto(t.At, t.Percent, t.Unit)).ToList();
 
     /// <summary>The risk flags of one learner, most serious first (the order of <see cref="RiskKind"/>).</summary>
     private List<RiskFlagDto> Flags(Member m, DateOnly today, Dictionary<Guid, DateOnly> lastActive, List<TestRow> tests, int due, IEnumerable<string> late)
@@ -248,11 +268,13 @@ public sealed class TeacherInsightsService(IAppDbContext db, TimeProvider time, 
                           join u in db.Units on r.UnitId equals u.Id into unit
                           from u in unit.DefaultIfEmpty()
                           where ids.Contains(r.OwnerId) && r.Status == TestRunStatus.Finished && r.Purpose != TestPurpose.Practice && r.FinishedAt != null
-                          select new { r.Id, r.OwnerId, r.FinishedAt, r.Questions, r.Answers, Level = (Domain.Catalog.CatalogLevel?)u.Level, Number = (int?)u.Number })
+                          select new { r.Id, r.OwnerId, r.FinishedAt, r.Questions, r.Answers, r.Purpose, Exam = r.Level, Level = (Domain.Catalog.CatalogLevel?)u.Level, Number = (int?)u.Number })
             .ToListAsync(ct);
         return runs
             .Select(r => new TestRow(r.OwnerId, r.FinishedAt!.Value, Catalog.UnitTestService.ScorePercent(r.Questions.Count, r.Answers.Count(a => a.IsCorrect)),
-                r.Level is { } level ? Study.LearnerItems.Label(level, r.Number!.Value) : null, r.Id))
+                // L-95: the level exam (L-90) keeps the next level's first unit, but it is not that unit's test.
+                r.Purpose == TestPurpose.LevelPlacement ? $"{r.Exam ?? r.Level} darajani ochish imtihoni"
+                : r.Level is { } level ? Study.LearnerItems.Label(level, r.Number!.Value) : null, r.Id))
             .OrderBy(r => r.At).ThenBy(r => r.Id)
             .ToList();
     }
