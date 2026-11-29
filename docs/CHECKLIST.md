@@ -790,3 +790,13 @@ Bosqichlar spec §13 bo‘yicha.
 - [x] Ilova ichida havola: Mashq → «Harflar» → «Koreys alifbosi» (brauzerda bosib tekshirildi).
 - [ ] Johnny: harflarning o‘zbekcha izohlarini o‘qib chiqish.
 - [ ] Johnny: Admin → Ko‘rsatkichlar → Manbalar’da «sinab-alifbo» chiqishini kuzatish.
+
+**O‘quvchining o‘z o‘sishi — /natijalar (L-95, 2026-11-29):**
+- [x] `GET /api/progress/insights` (o‘qituvchi hisobi bilan bir xil, xavf belgilarisiz), /natijalar da haftalik ustunlar va test grafigi, bo‘sh holatlar, Bugun sahifasida «Natijalarim →»; daraja imtihoni nomi tuzatildi.
+- [x] Testlar: `MyInsightsTests` (401; guruhsiz 8 hafta, karta haftasiga bir marta; faqat o‘zining ma’lumoti; Practice yo‘q, eskidan yangiga, imtihon nomi; o‘qituvchi ko‘rgani bilan bir xil). 360px, yorug‘ va tungi rejim Playwright bilan ko‘rildi.
+- [ ] Johnny: yangi akkaunt — /natijalar da «Hali takrorlash yo‘q» va Bugun havolasi.
+- [ ] Johnny: bir necha kun takrorlagan akkaunt — 8 haftalik grafik, ustunni bosganda haftasi va soni.
+- [ ] Johnny: 1 ta test — matn; 2+ test — ball grafigi.
+- [ ] Johnny: 360 px telefonda yonlama scroll yo‘q, qorong‘i mavzuda grafik o‘qiladi.
+- [ ] Johnny: Bugun sahifasidagi «Natijalarim →» havolasi ishlaydi.
+- [ ] Johnny: o‘qituvchi panelidagi o‘quvchi sahifasi avvalgidek ko‘rinadi.

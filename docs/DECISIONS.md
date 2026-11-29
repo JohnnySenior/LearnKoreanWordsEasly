@@ -1065,3 +1065,12 @@ Johnny: ilovada Hangulni o‘rgatadigan joy yo‘q, yangi boshlovchi 1-bo‘limd
 - SEO: title, description, canonical, og:image (L-85), JSON-LD `LearningResource`, sitemap’da `/alifbo`.
 - Havolalar: «Hangulni o‘qiy olmayman → Koreys alifbosi» — statik landing (`index.html`), `BootScreen`, kirish ekrani (`MainLayout`) va `/sinab`.
 - Ilova ichida (Johnny, 2026-11-24): Mashq sahifasida birinchi bo‘lim «Harflar» → «Koreys alifbosi» (`target="_top"`, Blazor o‘zi yo‘naltirmasin). PWA’da sahifa ilova oynasida ochiladi, ilovaga brend yozuvi yoki «orqaga» bilan qaytiladi.
+
+## L-95 · 2026-11-29 · O‘quvchining o‘z 8 haftalik o‘sishi — /natijalar
+
+O‘qituvchi o‘quvchining 8 haftalik takrorini va bo‘lim testlari grafigini ko‘rardi (L-73), o‘quvchining o‘zi esa /natijalar da faqat raqamlar ro‘yxatini. Endi o‘quvchi ham o‘zining shu raqamlarini ko‘radi.
+- `TeacherInsightsService.SelfAsync` → `MyInsightsDto(Weeks, Tests, PassPercent)`, `GET /api/progress/insights` (kirgan foydalanuvchi, bepul — statistika §7.1). Hisob o‘qituvchining `StudentAsync` bilan bitta umumiy yordamchida (`LearnerAsync`): haftalar Koreya vaqti, dushanbadan; karta haftasiga bir marta (L-61). Guruh a’zoligi, o‘qituvchi tekshiruvi va xavf belgilari yo‘q; xavf belgilari o‘quvchiga hech qachon bormaydi.
+- /natijalar: «So‘nggi 8 hafta» — `WeekBars` (o‘qituvchining o‘quvchi sahifasidagi grafik), tooltip «{hafta} haftasi: N ta karta» va sokin izoh; «Bo‘lim testlari» — `ScoreChart` (2+ test), 1 testda matn, 0 da blok yo‘q; o‘tish foizi sozlamadan (`Units:PassPercent`). Faol kunlar o‘quvchiga ko‘rsatilmaydi. Yuklanishda skeleton, xatoda faqat shu bloklar o‘rnida xabar. Bugun sahifasi oxirida «Natijalarim →».
+- Grafik nuqtalari `Shared/InsightPoints` da, o‘qituvchi sahifasi ham undan oladi (ko‘rinishi o‘zgarmadi).
+- Tuzatish (L-90 dan beri): darajani ochish imtihoni keyingi darajaning 1-bo‘limini saqlagani uchun testlar ro‘yxatida o‘sha bo‘lim testi bo‘lib chiqardi; endi «B darajani ochish imtihoni» deb nomlanadi (o‘qituvchi sahifasida ham).
+- §1.4: streak, ketma-ket kunlar, taqqoslash, reyting va maqtov/ayblov yo‘q; kam hafta ham «hechqisi yo‘q». Tegilmadi: takrorlash algoritmi, `ProgressDto` va /api/progress, «O‘rganilgan» ta’rifi, o‘qituvchi endpointlari. Grafik kutubxonasi va migratsiya yo‘q.
