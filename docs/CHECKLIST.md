@@ -791,6 +791,11 @@ Bosqichlar spec §13 bo‘yicha.
 - [ ] Johnny: harflarning o‘zbekcha izohlarini o‘qib chiqish.
 - [ ] Johnny: Admin → Ko‘rsatkichlar → Manbalar’da «sinab-alifbo» chiqishini kuzatish.
 
+**Bugungi ulush (L-94, 2026-11-25):**
+- [x] `TodayShare` va `StudyDefaults`; bosh sahifa va Takrorlash sahifasida katta qoldiqda «Bugungi ulush» va «navbatda» qatori; mashg‘ulot oxirida «Bugungi ulush bajarildi» va «Yana 10 daqiqa»; eslatma daqiqasi sig‘im bo‘yicha.
+- [x] Testlar: `ReminderComposeTests` (kichik son, sig‘imdan ko‘p, 200 dan ko‘p), `Today_shows_the_share_one_review_takes` (0, kam, sig‘imga teng, qoldiq; «Boshlash» aynan ulushni oladi).
+- [ ] Johnny: 150+ karta kutayotgan akkauntda telefonda bosh sahifa va Takrorlash sahifasini ko‘rish; mashg‘ulot oxirida «Yana 10 daqiqa»; Telegram eslatmasidagi daqiqa.
+
 **O‘quvchining o‘z o‘sishi — /natijalar (L-95, 2026-11-29):**
 - [x] `GET /api/progress/insights` (o‘qituvchi hisobi bilan bir xil, xavf belgilarisiz), /natijalar da haftalik ustunlar va test grafigi, bo‘sh holatlar, Bugun sahifasida «Natijalarim →»; daraja imtihoni nomi tuzatildi.
 - [x] Testlar: `MyInsightsTests` (401; guruhsiz 8 hafta, karta haftasiga bir marta; faqat o‘zining ma’lumoti; Practice yo‘q, eskidan yangiga, imtihon nomi; o‘qituvchi ko‘rgani bilan bir xil). 360px, yorug‘ va tungi rejim Playwright bilan ko‘rildi.
