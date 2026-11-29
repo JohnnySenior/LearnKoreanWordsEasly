@@ -61,3 +61,9 @@ public sealed record BackupStatusDto(
     IReadOnlyList<DateTimeOffset>? TelegramOverdue = null);
 
 public sealed record BackupSendResult(bool Sent, string Message);
+
+/// <summary>
+/// L-95: the learner's own 8-week trend and unit test scores on /natijalar (the teacher's learner view without risk
+/// flags or active days). <paramref name="PassPercent"/> is the unit test pass mark.
+/// </summary>
+public sealed record MyInsightsDto(IReadOnlyList<WeekPointDto> Weeks, IReadOnlyList<TestPointDto> Tests, int PassPercent);

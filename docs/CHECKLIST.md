@@ -795,3 +795,13 @@ Bosqichlar spec §13 bo‘yicha.
 - [x] `TodayShare` va `StudyDefaults`; bosh sahifa va Takrorlash sahifasida katta qoldiqda «Bugungi ulush» va «navbatda» qatori; mashg‘ulot oxirida «Bugungi ulush bajarildi» va «Yana 10 daqiqa»; eslatma daqiqasi sig‘im bo‘yicha.
 - [x] Testlar: `ReminderComposeTests` (kichik son, sig‘imdan ko‘p, 200 dan ko‘p), `Today_shows_the_share_one_review_takes` (0, kam, sig‘imga teng, qoldiq; «Boshlash» aynan ulushni oladi).
 - [ ] Johnny: 150+ karta kutayotgan akkauntda telefonda bosh sahifa va Takrorlash sahifasini ko‘rish; mashg‘ulot oxirida «Yana 10 daqiqa»; Telegram eslatmasidagi daqiqa.
+
+**O‘quvchining o‘z o‘sishi — /natijalar (L-95, 2026-11-29):**
+- [x] `GET /api/progress/insights` (o‘qituvchi hisobi bilan bir xil, xavf belgilarisiz), /natijalar da haftalik ustunlar va test grafigi, bo‘sh holatlar, Bugun sahifasida «Natijalarim →»; daraja imtihoni nomi tuzatildi.
+- [x] Testlar: `MyInsightsTests` (401; guruhsiz 8 hafta, karta haftasiga bir marta; faqat o‘zining ma’lumoti; Practice yo‘q, eskidan yangiga, imtihon nomi; o‘qituvchi ko‘rgani bilan bir xil). 360px, yorug‘ va tungi rejim Playwright bilan ko‘rildi.
+- [ ] Johnny: yangi akkaunt — /natijalar da «Hali takrorlash yo‘q» va Bugun havolasi.
+- [ ] Johnny: bir necha kun takrorlagan akkaunt — 8 haftalik grafik, ustunni bosganda haftasi va soni.
+- [ ] Johnny: 1 ta test — matn; 2+ test — ball grafigi.
+- [ ] Johnny: 360 px telefonda yonlama scroll yo‘q, qorong‘i mavzuda grafik o‘qiladi.
+- [ ] Johnny: Bugun sahifasidagi «Natijalarim →» havolasi ishlaydi.
+- [ ] Johnny: o‘qituvchi panelidagi o‘quvchi sahifasi avvalgidek ko‘rinadi.

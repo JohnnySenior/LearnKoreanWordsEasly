@@ -916,6 +916,7 @@ a.list-row:hover, button.list-row:hover { color: var(--color-text); }
 .home-due-figure span { font-size: 15px; line-height: 1.5; padding-bottom: 4px; }
 .home-due p { margin: 12px 0 0; }
 .home-due .btn-ghost { align-self: flex-start; margin-top: 4px; }
+.home-results { margin-top: 16px; } /* L-95 */
 .home-due-empty { font: 800 25px/1.12 var(--font-heading); margin: 4px 0 0; }
 .home-unit-head { display: flex; justify-content: space-between; align-items: baseline; }
 .home-unit h3 { font: 800 25px/1.12 var(--font-heading); margin: 4px 0 10px; }

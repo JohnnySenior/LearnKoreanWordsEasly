@@ -22,6 +22,49 @@ else if (_p.Words == 0)
 else
 {
     <p class="big-number">@_p.Learned <small>/ @_p.Words o‘rganildi</small></p>
+
+    @* L-95: the learner's own 8 weeks and unit tests — the teacher's view of one learner without active days or
+       flags. No streaks, ranks or comparisons (spec §1.4). A failure here leaves the numbers below in place. *@
+    @if (_insightsError is not null)
+    {
+        <div class="notice" role="alert">@_insightsError</div>
+    }
+    else if (_i is null)
+    {
+        <div aria-busy="true" style="margin-top:16px"><span class="skeleton" style="width:80%"></span><span class="skeleton" style="width:60%;margin-top:10px"></span></div>
+    }
+    else
+    {
+        <section class="card">
+            <h2>So‘nggi 8 hafta</h2>
+            @if (_i.Weeks.All(w => w.Reviewed == 0))
+            {
+                <p class="muted">Hali takrorlash yo‘q. Birinchi kartalarni <a href="">Bugun</a> sahifasida boshlang.</p>
+            }
+            else
+            {
+                <WeekBars Label="So‘nggi 8 haftada takrorlangan kartalar" Points="@InsightPoints.Weekly(_i.Weeks, w => w.Reviewed, "ta karta")" />
+                <p class="muted small-text">Har hafta nechta kartani takrorlaganingiz. Bir-ikki hafta kam bo‘lsa ham hechqisi yo‘q — muhimi qaytib kelish.</p>
+            }
+        </section>
+
+        @if (_i.Tests.Count > 0)
+        {
+            <section class="card">
+                <h2>Bo‘lim testlari</h2>
+                @if (_i.Tests.Count >= 2)
+                {
+                    <ScoreChart Label="Bo‘lim testlari ballari, vaqt bo‘yicha" Points="@InsightPoints.Tests(_i.Tests)" />
+                }
+                else
+                {
+                    <p>Birinchi bo‘lim testi: @_i.Tests[0].Percent%. Keyingi testlardan keyin bu yerda grafik chiqadi.</p>
+                }
+                <p class="muted small-text">Bo‘lim testi @_i.PassPercent% bilan o‘tiladi.</p>
+            </section>
+        }
+    }
+
     <section class="card">
         <dl class="facts stats">
             <dt>So‘zlar</dt><dd>@_p.Words</dd>
@@ -80,12 +123,16 @@ else
     private ProgressDto? _p;
     private WritingStatsDto? _w;
     private string? _error;
+    private MyInsightsDto? _i;
+    private string? _insightsError;
 
     protected override async Task OnInitializedAsync()
     {
         var result = await Api.GetAsync<ProgressDto>("api/progress");
         _error = result.Ok ? null : result.Error;
         _p = result.Value;
+        var insights = await Api.GetAsync<MyInsightsDto>("api/progress/insights");
+        (_i, _insightsError) = (insights.Value, insights.Ok ? null : insights.Error ?? "Grafiklar yuklanmadi.");
         _w = (await Api.GetAsync<WritingStatsDto>("api/writing/stats")).Value;
     }
 }

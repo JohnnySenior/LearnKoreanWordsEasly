@@ -107,6 +107,10 @@ public static class MeEndpoints
         app.MapGet("/api/progress", (ClaimsPrincipal user, ProgressService progress, CancellationToken ct) =>
                 progress.GetAsync(user.GetUserId(), ct))
             .RequireAuthorization();
+        // L-95: the learner's own 8 weeks and unit test scores (free, like the rest of the statistics, spec §7.1).
+        app.MapGet("/api/progress/insights", (ClaimsPrincipal user, Application.Teaching.TeacherInsightsService insights, CancellationToken ct) =>
+                insights.SelfAsync(user.GetUserId(), ct))
+            .RequireAuthorization();
 
         return app;
     }
