@@ -212,6 +212,7 @@ Bo‘lim ichida yo‘l ko‘rsatkichi (stepper), lekin qadamlar majburiy tartibd
 
 ### 4.7 Navigatsiya (TEXNIK ASOS)
 Pastki panel: **Bosh sahifa · Bo‘limlar · Takrorlash · Mashq · Profil**.
+- L-96 (v2, «Vazifalar» qurilganda): guruhga a’zo o‘quvchida «Takrorlash» o‘rnida **Vazifalar**; o‘qituvchi uchun alohida rejim. Batafsil — DECISIONS L-96.
 - Mashq: yozma mashq, "Qaysi so‘z to‘g‘ri?", talaffuz*, gap zinapoyasi*, zaif joylar*, xatolar daftari* (* — premium, qulf belgisi bilan ko‘rinadi, bosilsa Premium sahifasi).
 - Profil: Statistika, Premium holati, Sozlamalar (mavzu: yorug‘/qorong‘i/qurilma; lotincha o‘qilish; eslatmalar), o‘qituvchi guruhi, "Ilovani o‘rnatish", Haqida (manba, litsenziya, maxfiylik siyosati), Chiqish, Hisobni o‘chirish.
 

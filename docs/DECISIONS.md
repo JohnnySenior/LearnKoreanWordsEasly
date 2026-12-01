@@ -1084,3 +1084,11 @@ O‘qituvchi o‘quvchining 8 haftalik takrorini va bo‘lim testlari grafigini 
 - Grafik nuqtalari `Shared/InsightPoints` da, o‘qituvchi sahifasi ham undan oladi (ko‘rinishi o‘zgarmadi).
 - Tuzatish (L-90 dan beri): darajani ochish imtihoni keyingi darajaning 1-bo‘limini saqlagani uchun testlar ro‘yxatida o‘sha bo‘lim testi bo‘lib chiqardi; endi «B darajani ochish imtihoni» deb nomlanadi (o‘qituvchi sahifasida ham).
 - §1.4: streak, ketma-ket kunlar, taqqoslash, reyting va maqtov/ayblov yo‘q; kam hafta ham «hechqisi yo‘q». Tegilmadi: takrorlash algoritmi, `ProgressDto` va /api/progress, «O‘rganilgan» ta’rifi, o‘qituvchi endpointlari. Grafik kutubxonasi va migratsiya yo‘q.
+
+## L-96 · 2026-12-01 · «Vazifalar» uchun menyu (kelishilgan, hali qurilmagan)
+
+Johnny o‘qituvchi beradigan barcha uy vazifalarini (lug‘at, grammatika bo‘yicha gap yozish, kitob mashqi, ovoz) ilovaga ko‘chirishga qaror qildi — «Vazifa» (bir nechta qism, kimga, muddat; topshirish → tekshirish → qabul yoki qayta ishlash). Prototip: Design artifakti «Koreyscha — Vazifalar prototipi». Bu spec §3 dagi «v1 — faqat lug‘at» chegarasidan chiqadi: v2 maqsadi sifatida alohida spetsifikatsiya bo‘limi yoziladi, keyin qadamma-qadam quriladi. Shu yozuv faqat menyu qarorini qayd etadi:
+- **Guruhga a’zo o‘quvchi:** pastki panel **Bosh · Bo‘limlar · Vazifalar · Mashq · Profil** — «Takrorlash» o‘rnida «Vazifalar». Sabab: telefonda 5 tadan ortiq bo‘lim sig‘maydi; kunlik takrorlash Bosh sahifadagi «Bugun takrorlash» kartasi va «Boshlash» tugmasida qoladi (/takrorlash manzili ham ishlayveradi); guruhdagi o‘quvchi uchun ustoz vazifasi kundalik asosiy ish. Bosh sahifaga «Ustoz vazifasi» kartasi qo‘shiladi. Belgida yangi vazifa yoki izoh uchun sokin nuqta — qizil raqam va «kechikdi» yo‘q (§1.4).
+- **Guruhsiz o‘quvchi:** panel o‘zgarmaydi (bo‘sh «Vazifalar» chalg‘itadi).
+- **O‘qituvchi:** alohida rejim — **Vazifalar · Guruh jadvali · Tekshirish · Guruhlar · Profil** (kompyuterda tepada yorliqlar, telefonda pastki panel), tepada guruh tanlagich. O‘zi ham o‘rganayotgan o‘qituvchi uchun Profil’da «O‘qituvchi rejimi ⇄ O‘quvchi rejimi».
+- Bu spec §4.7 (navigatsiya) ni o‘zgartiradi; kuchga «Vazifalar» qurilganda kiradi.
