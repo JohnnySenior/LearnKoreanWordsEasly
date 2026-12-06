@@ -805,3 +805,13 @@ Bosqichlar spec §13 bo‘yicha.
 - [ ] Johnny: 360 px telefonda yonlama scroll yo‘q, qorong‘i mavzuda grafik o‘qiladi.
 - [ ] Johnny: Bugun sahifasidagi «Natijalarim →» havolasi ishlaydi.
 - [ ] Johnny: o‘qituvchi panelidagi o‘quvchi sahifasi avvalgidek ko‘rinadi.
+
+**To‘lov xabari ilova ichida (L-97, 2026-12-06):**
+- [x] `PaymentNotice` (migratsiya `PaymentNotices`), o‘quvchi va admin endpointlari, Premium sahifasida forma va holat kartalari, /admin/tolovlar da «Kutilayotgan to‘lovlar», /admin da diqqat qatori, egasiga va o‘quvchiga bot xabarlari; hisob o‘chirilganda notice’lar o‘chadi.
+- [x] Testlar: `PaymentNoticeTests` (yuborish va yangilash, server narxi va promo, kunlik limit, 403/401, ikki marta tasdiqlash — bitta to‘lov, rad etish sababi va bot xabari, bekor qilish, chat sozlanmaganda xabar yo‘q, o‘quvchi vaqt zonasidagi kun, hisob o‘chirilishi). 360px da forma, karta va admin bo‘limi Playwright bilan ko‘rildi.
+- [ ] Johnny: Railway’da `Payments__NotifyTelegramChatId` ga Telegram ID raqamingizni kiritish.
+- [ ] Johnny: Premium sahifasida «To‘lovni yubordim» → forma → «Tekshirilmoqda» kartasi chiqadi.
+- [ ] Johnny: botga xabar keladi va «Ko‘rish» admin to‘lovlar sahifasini ochadi.
+- [ ] Johnny: admin «Tasdiqlash» bosganda Premium yoqiladi va karta yo‘qoladi.
+- [ ] Johnny: «Topilmadi» sababi o‘quvchiga (sahifada va botda) ko‘rinadi.
+- [ ] Johnny: kichik ekranda (360px) forma va tugmalar sig‘adi.

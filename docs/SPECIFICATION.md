@@ -324,6 +324,7 @@ Qatlamlar: `Lugat.Domain`, `Lugat.Contracts`, `Lugat.Application`, `Lugat.Infras
 3. Admin panelda: kod yoki ism bo‘yicha foydalanuvchini topadi → "To‘lovni qayd etish" (summa, tarif, promo-kod) → `Payment` + `Subscription` avtomatik yaratiladi.
 4. Foydalanuvchiga ilovada (va Telegram orqali kirgan bo‘lsa botda) "Premium faollashdi, muddati: …" xabari.
 5. Qaytarish: admin `Refunded` qiladi → obuna shu kundan tugaydi.
+6. (TEXNIK ASOS, L-97) Ilova ichida «To‘lovni yubordim»: o‘quvchi kartadagi ism va «bugun/kecha»ni yuboradi, summa serverda hisoblanadi; admin «Kutilayotgan to‘lovlar»dan tasdiqlaydi (3-band orqali) yoki «Topilmadi» deb sababini yozadi. 1-banddagi Telegram havolasi ikkinchi darajali bo‘lib qoladi. Batafsil — DECISIONS L-97.
 
 `IPaymentGateway` interfeysi hozirdan bo‘lsin (v1 da implementatsiyasiz), keyin Toss/PortOne qo‘shilganda oqim o‘zgarmasin.
 

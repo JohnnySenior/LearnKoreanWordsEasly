@@ -1092,3 +1092,14 @@ Johnny o‘qituvchi beradigan barcha uy vazifalarini (lug‘at, grammatika bo‘
 - **Guruhsiz o‘quvchi:** panel o‘zgarmaydi (bo‘sh «Vazifalar» chalg‘itadi).
 - **O‘qituvchi:** alohida rejim — **Vazifalar · Guruh jadvali · Tekshirish · Guruhlar · Profil** (kompyuterda tepada yorliqlar, telefonda pastki panel), tepada guruh tanlagich. O‘zi ham o‘rganayotgan o‘qituvchi uchun Profil’da «O‘qituvchi rejimi ⇄ O‘quvchi rejimi».
 - Bu spec §4.7 (navigatsiya) ni o‘zgartiradi; kuchga «Vazifalar» qurilganda kiradi.
+
+## L-97 · 2026-12-06 · To‘lov xabari ilova ichida (PaymentNotice)
+
+Muammo: Premium sahifasining yagona asosiy tugmasi «Chekni Telegramda yuborish» edi — o‘quvchi pulni o‘tkazgach ilovadan chiqib ketardi, admin esa kim to‘laganini qo‘lda qidirardi. Endi o‘quvchi ilovaning o‘zida xabar beradi.
+- **§7.3 ga munosabat (Johnny rozi):** oqim o‘zgarmaydi — admin baribir bankdan topib qo‘lda tasdiqlaydi (`RecordPaymentAsync`). Faqat asosiy tugma almashdi: rekvizitlar va to‘lov kodidan keyin **«To‘lovni yubordim»**; Telegram endi ikkinchi darajali «Savol bo‘lsa — Telegramda yozing» havolasi.
+- **O‘quvchi:** forma — kartadagi ism (2–60 belgi), «Bugun / Kecha». Tarif, valyuta (L-48) va promo sahifada tanlanganidan; summa **serverda** hisoblanadi (`Plans` + promo), klientdan olinmaydi. Kun **o‘quvchining o‘z vaqt zonasida** (so‘mda to‘laydiganlar Toshkentda, Koreyadan 4 soat farq). Yuborilgach «To‘lovingiz tekshirilmoqda…» kartasi va «Xabarni bekor qilish»; rad etilsa «To‘lov topilmadi: {sabab}…» — sahifada va botda.
+- **Qoidalar:** bitta o‘quvchida ko‘pi bilan bitta `Pending` (qisman unique indeks); qayta yuborish uni yangilaydi; kuniga ko‘pi bilan 5 ta yuborish (429).
+- **Admin:** /admin/tolovlar tepasida «Kutilayotgan to‘lovlar» (ism, kod, tarif, summa, promo, bugun/kecha, yuborilgan vaqt — Koreya vaqti); «Tasdiqlash» (summani o‘zgartirsa bo‘ladi) va «Topilmadi» (sabab majburiy). To‘lov notice’ning `Id` si bilan yoziladi — ikki marta bosish bitta to‘lov. /admin da «N ta to‘lov xabari kutilmoqda» qatori.
+- **Egasiga xabar:** `Payments:NotifyTelegramChatId` (egasining Telegram ID raqami; bo‘sh — yuborilmaydi). Bot tugmasi «Ko‘rish» → admin/tolovlar. Xabar yuborilmasa ham notice saqlanadi.
+- **Maxfiylik:** kartadagi ism shaxsiy ma’lumot — hisob o‘chirilganda notice’lar ham o‘chadi (to‘lovlar esa hisob-kitob uchun qoladi, avvalgidek).
+- **Qilinmadi:** chek rasmini yuklash (maxfiylik; keyin alohida qaror), avtomatik bank tekshiruvi. Ishlab topilgan sinov (L-64), narxlar konfiguratsiyasi, `RecordPaymentAsync`/`RefundAsync` va obuna muddati qoidasi o‘zgarmadi.

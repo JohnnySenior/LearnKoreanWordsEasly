@@ -136,7 +136,8 @@ public sealed class PremiumService(
         var running = await db.Subscriptions.Where(s => s.UserId == userId && s.EndsAt > now).OrderBy(s => s.StartsAt).ToListAsync(ct);
         var current = running.FirstOrDefault(s => s.StartsAt <= now);
         // L-97: the latest notice shows while it waits or after it was not found (sending again replaces it).
-        var notice = await db.PaymentNotices.AsNoTracking().Where(n => n.UserId == userId).OrderByDescending(n => n.SentAt).FirstOrDefaultAsync(ct);
+        var notice = await db.PaymentNotices.AsNoTracking().Where(n => n.UserId == userId)
+            .OrderBy(n => n.Status == PaymentNoticeStatus.Pending ? 0 : 1).ThenByDescending(n => n.SentAt).FirstOrDefaultAsync(ct);
         return new PremiumStatusDto(current is not null, current is null ? null : running.Max(s => s.EndsAt), current?.Plan, code, premium.CurrentValue.TrapNotesFree,
             await Teaching.GroupService.AttachedPromoAsync(db, userId, now, ct),
             notice is { Status: PaymentNoticeStatus.Pending or PaymentNoticeStatus.Dismissed } ? await NoticeDtoAsync(notice, ct) : null);
@@ -419,7 +420,7 @@ public sealed class PremiumService(
 
         await db.SaveChangesAsync(ct);
         var dto = await NoticeDtoAsync(notice, ct);
-        var code = await db.Users.Where(u => u.Id == userId).Select(u => u.PaymentCode).SingleAsync(ct);
+        var code = await PaymentCodeAsync(userId, ct); // made now if the learner never opened the status
         await NotifyOwnerAsync($"{(isNew ? "Yangi to‘lov xabari" : "To‘lov xabari yangilandi")}: {name}, {Money.Format(dto.Amount, dto.Currency)}, kod {code}", ct);
         return dto;
     }
@@ -463,7 +464,7 @@ public sealed class PremiumService(
         var promo = notice.PromoCodeId is { } promoId ? await db.PromoCodes.Where(p => p.Id == promoId).Select(p => p.Code).SingleAsync(ct) : null;
         var zone = (await db.Users.AsNoTracking().SingleAsync(u => u.Id == notice.UserId, ct)).Zone();
         var noon = notice.PaidOn.ToDateTime(new TimeOnly(12, 0));
-        var paidAt = new DateTimeOffset(noon, zone.GetUtcOffset(noon));
+        var paidAt = new DateTimeOffset(noon, zone.GetUtcOffset(noon)).ToUniversalTime(); // the database keeps UTC
         var payment = await RecordPaymentAsync(adminId, new RecordPaymentRequest(notice.Id, notice.UserId, notice.Plan, request.Amount, promo,
             paidAt < time.GetUtcNow() ? paidAt : null, string.IsNullOrWhiteSpace(request.Note) ? $"Ilovadagi xabar: {notice.SenderName}" : request.Note, notice.Currency), ct);
 
