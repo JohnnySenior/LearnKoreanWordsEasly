@@ -130,13 +130,60 @@ else if (!_status.IsPremium && _trial is { Eligible: true } trial)
     }
 </section>
 
-@if (!_busy && Bank is not null && _plans.ContactTelegram is { } contact)
+@if (Bank is not null)
 {
-    <div class="sticky-space"></div>
-    <div class="sticky-action">
-        <a class="btn btn-primary block big" href="@($"https://t.me/{contact}")" target="_blank" rel="noopener"><span>Chekni Telegramda yuborish</span><Icon Name="arrow-right" /></a>
-    </div>
-    <p class="muted small-text">To‘lov tekshirilgach Premium yoqiladi va shu sahifada ko‘rinadi; Telegram orqali kirgan bo‘lsangiz, bot ham xabar beradi.</p>
+    @* L-97: the learner tells us in the app that they paid; the Telegram receipt stays as a second way. *@
+    @if (_status.Notice is { Status: PaymentNoticeStatus.Pending } pending)
+    {
+        <section class="card payment-notice" role="status">
+            <span class="kicker accent">To‘lov xabari yuborildi</span>
+            <p><strong>To‘lovingiz tekshirilmoqda.</strong> Odatda 24 soat ichida Premium yoqiladi va shu sahifada ko‘rinadi.</p>
+            <p class="muted small-text">@PlanTitle(pending.Plan) · @Format.Money(pending.Amount, pending.Currency)@(pending.PromoCode is { } pc ? $" · promo {pc}" : "") · @pending.SenderName · @Format.Day(pending.PaidOn)</p>
+            <button class="btn btn-ghost small" disabled="@_noticeBusy" @onclick="CancelNoticeAsync">Xabarni bekor qilish</button>
+        </section>
+    }
+    else
+    {
+        @if (_status.Notice is { Status: PaymentNoticeStatus.Dismissed } dismissed)
+        {
+            <div class="notice" role="status">To‘lov topilmadi: @dismissed.DismissReason. Qayta yuborishingiz yoki Telegramda yozishingiz mumkin.</div>
+        }
+
+        @if (_noticeOpen)
+        {
+            <section class="card payment-notice" aria-labelledby="notice-title">
+                <h2 id="notice-title">To‘lov haqida xabar bering</h2>
+                <label class="field">Kartadagi ism (kim o‘tkazdi)
+                    <input class="input" maxlength="60" autocomplete="name" @bind="_senderName" @bind:event="oninput" />
+                </label>
+                <p class="muted small-text">Bank ko‘chirmasida shu ism chiqadi — topishimiz oson bo‘ladi.</p>
+                <p class="field" style="margin-bottom:0">Qachon o‘tkazdingiz?</p>
+                <div class="chips" role="radiogroup" aria-label="Qachon o‘tkazdingiz?">
+                    <button class="chip wide @(!_yesterday ? "selected" : "")" role="radio" aria-checked="@(!_yesterday)" @onclick="() => _yesterday = false">Bugun</button>
+                    <button class="chip wide @(_yesterday ? "selected" : "")" role="radio" aria-checked="@_yesterday" @onclick="() => _yesterday = true">Kecha</button>
+                </div>
+                <p class="small-text">@PlanTitle(_plan) · <strong>@Format.Money(Price, _currency)</strong>@(HasCurrentDiscount ? $" · promo {_check!.Code}" : "")</p>
+                @if (_noticeError is not null)
+                {
+                    <div class="notice" role="alert">@_noticeError</div>
+                }
+                <button class="btn btn-primary block big" disabled="@(_noticeBusy || _busy)" @onclick="SendNoticeAsync"><span>Yuborish</span><Icon Name="arrow-right" /></button>
+            </section>
+        }
+        else
+        {
+            <div class="sticky-space"></div>
+            <div class="sticky-action">
+                <button class="btn btn-primary block big" disabled="@_busy" @onclick="() => _noticeOpen = true"><span>To‘lovni yubordim</span><Icon Name="arrow-right" /></button>
+            </div>
+            <p class="muted small-text">To‘lov tekshirilgach Premium yoqiladi va shu sahifada ko‘rinadi; Telegram orqali kirgan bo‘lsangiz, bot ham xabar beradi.</p>
+        }
+    }
+
+    @if (_plans.ContactTelegram is { } contact)
+    {
+        <p class="small-text"><a href="@($"https://t.me/{contact}")" target="_blank" rel="noopener">Savol bo‘lsa — Telegramda yozing</a></p>
+    }
 }
 
 @code {
@@ -193,6 +240,46 @@ else if (!_status.IsPremium && _trial is { Eligible: true } trial)
     private long _promoRequest;
     private SubscriptionPlan? _checkedPlan;
     private string? _checkedCode;
+
+    // L-97: "To‘lovni yubordim".
+    private bool _noticeOpen;
+    private bool _noticeBusy;
+    private bool _yesterday;
+    private string? _senderName;
+    private string? _noticeError;
+
+    private string PlanTitle(SubscriptionPlan plan) => _plans?.Plans.FirstOrDefault(p => p.Plan == plan)?.Title ?? plan.ToString();
+
+    private async Task SendNoticeAsync()
+    {
+        (_noticeBusy, _noticeError) = (true, null);
+        // The price shown is the server's too: the promo code goes only once its discount is shown.
+        var request = new SendPaymentNoticeRequest(_plan, _currency, HasCurrentDiscount ? _check!.Code : null, (_senderName ?? "").Trim(), _yesterday);
+        var result = await Api.SendJsonAsync<PaymentNoticeDto>(HttpMethod.Post, "api/premium/notice", request);
+        if (result.Value is not null && (await Api.GetAsync<PremiumStatusDto>("api/me/premium")).Value is { } status)
+        {
+            (_status, _noticeOpen) = (status, false);
+        }
+        else
+        {
+            _noticeError = result.Error ?? "Yuborilmadi. Qayta urinib ko‘ring.";
+        }
+
+        _noticeBusy = false;
+    }
+
+    private async Task CancelNoticeAsync()
+    {
+        _noticeBusy = true;
+        var result = await Api.SendJsonAsync<object>(HttpMethod.Delete, "api/premium/notice");
+        if ((await Api.GetAsync<PremiumStatusDto>("api/me/premium")).Value is { } status)
+        {
+            _status = status;
+        }
+
+        _noticeError = result.Ok ? null : result.Error;
+        _noticeBusy = false;
+    }
 
     private async Task CopyAsync() => _copied = await Browser.CopyTextAsync(_status!.PaymentCode);
 
