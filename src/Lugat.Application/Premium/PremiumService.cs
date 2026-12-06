@@ -63,6 +63,9 @@ public sealed class PaymentOptions
 
     /// <summary>The card for paying in so‘m from Uzbekistan (L-48); <c>Payments:Uz:*</c>.</summary>
     public PaymentAccount Uz { get; set; } = new();
+
+    /// <summary>L-97: the Telegram chat told about each payment notice (the owner's Telegram id); empty = no message.</summary>
+    public long? NotifyTelegramChatId { get; set; }
 }
 
 public sealed class PaymentAccount
@@ -132,8 +135,12 @@ public sealed class PremiumService(
         var now = time.GetUtcNow();
         var running = await db.Subscriptions.Where(s => s.UserId == userId && s.EndsAt > now).OrderBy(s => s.StartsAt).ToListAsync(ct);
         var current = running.FirstOrDefault(s => s.StartsAt <= now);
+        // L-97: the latest notice shows while it waits or after it was not found (sending again replaces it).
+        var notice = await db.PaymentNotices.AsNoTracking().Where(n => n.UserId == userId)
+            .OrderBy(n => n.Status == PaymentNoticeStatus.Pending ? 0 : 1).ThenByDescending(n => n.SentAt).FirstOrDefaultAsync(ct);
         return new PremiumStatusDto(current is not null, current is null ? null : running.Max(s => s.EndsAt), current?.Plan, code, premium.CurrentValue.TrapNotesFree,
-            await Teaching.GroupService.AttachedPromoAsync(db, userId, now, ct));
+            await Teaching.GroupService.AttachedPromoAsync(db, userId, now, ct),
+            notice is { Status: PaymentNoticeStatus.Pending or PaymentNoticeStatus.Dismissed } ? await NoticeDtoAsync(notice, ct) : null);
     }
 
     /// <summary>
@@ -360,6 +367,170 @@ public sealed class PremiumService(
         var dto = await PaymentDtoAsync(payment, ct);
         await NotifyAsync(user.Id, $"Premium faollashdi. Muddati: {dto.EndsAt:dd.MM.yyyy} gacha. Rahmat!", ct);
         return dto;
+    }
+
+    /// <summary>
+    /// L-97: "To‘lovni yubordim". The price is worked out here from the plan, currency and promo code, never taken from
+    /// the client. A pending notice is updated, not doubled; at most <see cref="PaymentNotice.MaxSendsPerDay"/> sends a
+    /// day. The owner gets a bot message; a failed message does not lose the notice.
+    /// </summary>
+    public async Task<PaymentNoticeDto> SendNoticeAsync(Guid userId, SendPaymentNoticeRequest request, CancellationToken ct)
+    {
+        var name = string.Join(' ', (request.SenderName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        if (name.Length is < PaymentNotice.MinNameLength or > PaymentNotice.MaxNameLength)
+        {
+            throw new ValidationException($"Kartadagi ismni yozing ({PaymentNotice.MinNameLength}–{PaymentNotice.MaxNameLength} belgi).");
+        }
+
+        var plan = Plan(request.Plan, request.Currency);
+        PromoCode? promo = null;
+        if (!string.IsNullOrWhiteSpace(request.PromoCode))
+        {
+            (promo, var problem) = await FindPromoAsync(PromoCode.Normalize(request.PromoCode), ct);
+            if (promo is null)
+            {
+                throw new ValidationException(problem!);
+            }
+        }
+
+        await using var lease = await operations.AcquireAsync("premium:" + userId, ct);
+        var now = time.GetUtcNow();
+        var today = await Vocabulary.PersonalWordService.LocalDayAsync(db, userId, now, ct);
+        var sentToday = await db.PaymentNotices.Where(n => n.UserId == userId && n.SentOn == today).SumAsync(n => n.SendsOnDay, ct);
+        if (sentToday >= PaymentNotice.MaxSendsPerDay)
+        {
+            throw new TooManyRequestsException("Bugun to‘lov xabarini ko‘p yubordingiz. Ertaga qayta urinib ko‘ring yoki Telegramda yozing.");
+        }
+
+        var notice = await db.PaymentNotices.SingleOrDefaultAsync(n => n.UserId == userId && n.Status == PaymentNoticeStatus.Pending, ct);
+        var isNew = notice is null;
+        notice ??= new PaymentNotice { Id = Guid.CreateVersion7(now), UserId = userId, Status = PaymentNoticeStatus.Pending, CreatedAt = now };
+        notice.Plan = plan.Plan;
+        notice.Currency = request.Currency;
+        notice.ExpectedAmount = PremiumMath.Discounted(plan.Price(request.Currency), promo?.DiscountPercent ?? 0);
+        notice.PromoCodeId = promo?.Id;
+        notice.SenderName = name;
+        notice.PaidOn = request.Yesterday ? today.AddDays(-1) : today;
+        notice.SendsOnDay = notice.SentOn == today ? notice.SendsOnDay + 1 : 1;
+        (notice.SentAt, notice.SentOn) = (now, today);
+        if (isNew)
+        {
+            db.PaymentNotices.Add(notice);
+        }
+
+        await db.SaveChangesAsync(ct);
+        var dto = await NoticeDtoAsync(notice, ct);
+        var code = await PaymentCodeAsync(userId, ct); // made now if the learner never opened the status
+        await NotifyOwnerAsync($"{(isNew ? "Yangi to‘lov xabari" : "To‘lov xabari yangilandi")}: {name}, {Money.Format(dto.Amount, dto.Currency)}, kod {code}", ct);
+        return dto;
+    }
+
+    /// <summary>L-97: the learner takes back their pending notice.</summary>
+    public async Task CancelNoticeAsync(Guid userId, CancellationToken ct)
+    {
+        await using var lease = await operations.AcquireAsync("premium:" + userId, ct);
+        var notice = await db.PaymentNotices.SingleOrDefaultAsync(n => n.UserId == userId && n.Status == PaymentNoticeStatus.Pending, ct)
+            ?? throw new NotFoundException("Kutilayotgan to‘lov xabari yo‘q.");
+        (notice.Status, notice.ResolvedAt) = (PaymentNoticeStatus.Cancelled, time.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>L-97: the admin's queue, oldest first.</summary>
+    public async Task<IReadOnlyList<AdminPaymentNoticeDto>> PendingNoticesAsync(CancellationToken ct)
+    {
+        var rows = await (from n in db.PaymentNotices.AsNoTracking()
+                          join u in db.Users on n.UserId equals u.Id
+                          join p in db.PromoCodes on n.PromoCodeId equals p.Id into promo
+                          from p in promo.DefaultIfEmpty()
+                          where n.Status == PaymentNoticeStatus.Pending
+                          orderby n.SentAt
+                          select new { n, u.DisplayName, u.PaymentCode, Promo = p == null ? null : p.Code }).ToListAsync(ct);
+        return rows.Select(r => new AdminPaymentNoticeDto(r.n.Id, r.n.UserId, r.DisplayName, r.PaymentCode, r.n.Plan, r.n.Currency, r.n.ExpectedAmount,
+            r.Promo, r.n.SenderName, r.n.PaidOn, r.n.PaidOn < r.n.SentOn, r.n.SentAt)).ToList();
+    }
+
+    /// <summary>
+    /// L-97: the admin found the transfer. The payment is recorded with the notice's id through the usual
+    /// <see cref="RecordPaymentAsync"/>, so confirming twice records one payment.
+    /// </summary>
+    public async Task<PaymentDto> ConfirmNoticeAsync(Guid adminId, Guid noticeId, ConfirmPaymentNoticeRequest request, CancellationToken ct)
+    {
+        var notice = await db.PaymentNotices.AsNoTracking().SingleOrDefaultAsync(n => n.Id == noticeId, ct) ?? throw new NotFoundException("To‘lov xabari topilmadi.");
+        if (notice.Status is PaymentNoticeStatus.Cancelled or PaymentNoticeStatus.Dismissed)
+        {
+            throw new ConflictException(notice.Status == PaymentNoticeStatus.Cancelled ? "O‘quvchi bu xabarni bekor qilgan." : "Bu xabar «Topilmadi» deb yopilgan.");
+        }
+
+        var promo = notice.PromoCodeId is { } promoId ? await db.PromoCodes.Where(p => p.Id == promoId).Select(p => p.Code).SingleAsync(ct) : null;
+        var zone = (await db.Users.AsNoTracking().SingleAsync(u => u.Id == notice.UserId, ct)).Zone();
+        var noon = notice.PaidOn.ToDateTime(new TimeOnly(12, 0));
+        var paidAt = new DateTimeOffset(noon, zone.GetUtcOffset(noon)).ToUniversalTime(); // the database keeps UTC
+        var payment = await RecordPaymentAsync(adminId, new RecordPaymentRequest(notice.Id, notice.UserId, notice.Plan, request.Amount, promo,
+            paidAt < time.GetUtcNow() ? paidAt : null, string.IsNullOrWhiteSpace(request.Note) ? $"Ilovadagi xabar: {notice.SenderName}" : request.Note, notice.Currency), ct);
+
+        await using var lease = await operations.AcquireAsync("premium:" + notice.UserId, ct);
+        var tracked = await db.PaymentNotices.SingleAsync(n => n.Id == noticeId, ct);
+        if (tracked.Status != PaymentNoticeStatus.Confirmed)
+        {
+            (tracked.Status, tracked.PaymentId, tracked.ResolvedByUserId, tracked.ResolvedAt) = (PaymentNoticeStatus.Confirmed, payment.Id, adminId, time.GetUtcNow());
+            await db.SaveChangesAsync(ct);
+        }
+
+        return payment;
+    }
+
+    /// <summary>L-97: the transfer was not found; the learner sees why on the Premium page and in the bot.</summary>
+    public async Task DismissNoticeAsync(Guid adminId, Guid noticeId, DismissPaymentNoticeRequest request, CancellationToken ct)
+    {
+        var reason = (request.Reason ?? "").Trim();
+        if (reason.Length is 0 or > PaymentNotice.MaxReasonLength)
+        {
+            throw new ValidationException($"Sababini yozing ({PaymentNotice.MaxReasonLength} belgigacha).");
+        }
+
+        var userId = await db.PaymentNotices.Where(n => n.Id == noticeId).Select(n => (Guid?)n.UserId).SingleOrDefaultAsync(ct) ?? throw new NotFoundException("To‘lov xabari topilmadi.");
+        await using (var lease = await operations.AcquireAsync("premium:" + userId, ct))
+        {
+            var notice = await db.PaymentNotices.SingleAsync(n => n.Id == noticeId, ct);
+            if (notice.Status == PaymentNoticeStatus.Dismissed)
+            {
+                return;
+            }
+
+            if (notice.Status != PaymentNoticeStatus.Pending)
+            {
+                throw new ConflictException(notice.Status == PaymentNoticeStatus.Confirmed ? "Bu to‘lov allaqachon tasdiqlangan." : "O‘quvchi bu xabarni bekor qilgan.");
+            }
+
+            (notice.Status, notice.DismissReason, notice.ResolvedByUserId, notice.ResolvedAt) = (PaymentNoticeStatus.Dismissed, reason, adminId, time.GetUtcNow());
+            await db.SaveChangesAsync(ct);
+        }
+
+        await NotifyAsync(userId, $"To‘lov topilmadi: {reason}. Qayta yuborishingiz yoki Telegramda yozishingiz mumkin.", ct);
+    }
+
+    private async Task<PaymentNoticeDto> NoticeDtoAsync(PaymentNotice n, CancellationToken ct)
+    {
+        var promo = n.PromoCodeId is { } id ? await db.PromoCodes.Where(p => p.Id == id).Select(p => p.Code).SingleOrDefaultAsync(ct) : null;
+        return new PaymentNoticeDto(n.Id, n.Status, n.Plan, n.Currency, n.ExpectedAmount, promo, n.SenderName, n.PaidOn, n.DismissReason, n.SentAt);
+    }
+
+    /// <summary>L-97: the owner hears about each notice in Telegram ("Ko‘rish" opens the payments page); never required.</summary>
+    private async Task NotifyOwnerAsync(string text, CancellationToken ct)
+    {
+        if (payments.CurrentValue.NotifyTelegramChatId is not { } chatId || !telegram.IsConfigured)
+        {
+            return;
+        }
+
+        try
+        {
+            await telegram.SendAsync(chatId, text, "Ko‘rish", ct, "admin/tolovlar");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning("Payment notice message to the owner failed: {Error}", ex.GetType().Name);
+        }
     }
 
     /// <summary>

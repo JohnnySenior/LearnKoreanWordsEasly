@@ -58,6 +58,12 @@
             return;
         }
 
+        // L-97: learners who said they paid and wait for Premium come first.
+        if ((await Api.GetAsync<List<AdminPaymentNoticeDto>>("api/admin/payment-notices")).Value is { Count: > 0 } notices)
+        {
+            _attention.Add((notices.Count, "ta to‘lov xabari kutilmoqda", "admin/tolovlar"));
+        }
+
         // Units with words that are not published yet: waiting for review and "Nashr".
         var drafts = new List<string>();
         foreach (var level in new[] { CatalogLevel.A, CatalogLevel.B, CatalogLevel.C })

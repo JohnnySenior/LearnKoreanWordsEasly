@@ -27,6 +27,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<Domain.Premium.Payment> Payments => Set<Domain.Premium.Payment>();
 
+    public DbSet<Domain.Premium.PaymentNotice> PaymentNotices => Set<Domain.Premium.PaymentNotice>();
+
     public DbSet<Domain.Premium.PromoCode> PromoCodes => Set<Domain.Premium.PromoCode>();
 
     public DbSet<UserActivityDay> ActivityDays => Set<UserActivityDay>();
@@ -114,6 +116,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         configurationBuilder.Properties<Domain.Catalog.UnitProgressStatus>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Domain.Catalog.UnitPassedBy>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Domain.Premium.SubscriptionPlan>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<Domain.Premium.PaymentNoticeStatus>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Domain.Premium.SubscriptionSource>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Domain.Premium.PaymentMethod>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Domain.Premium.PaymentStatus>().HaveConversion<string>().HaveMaxLength(16);
@@ -194,6 +197,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.RefundNote).HasMaxLength(500);
             e.Property(x => x.Version).IsRowVersion();
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Domain.Premium.PromoCode>().WithMany().HasForeignKey(x => x.PromoCodeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // L-97: "To‘lovni yubordim". At most one pending notice a learner; deleted with the account (a name is personal).
+        b.Entity<Domain.Premium.PaymentNotice>(e =>
+        {
+            e.ToTable("payment_notices");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.SenderName).HasMaxLength(Domain.Premium.PaymentNotice.MaxNameLength);
+            e.Property(x => x.DismissReason).HasMaxLength(Domain.Premium.PaymentNotice.MaxReasonLength);
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
+            e.HasIndex(x => x.UserId).IsUnique().HasFilter("\"Status\" = 'Pending'").HasDatabaseName("IX_payment_notices_one_pending");
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Domain.Premium.PromoCode>().WithMany().HasForeignKey(x => x.PromoCodeId).OnDelete(DeleteBehavior.Restrict);
         });
 

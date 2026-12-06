@@ -22,6 +22,8 @@ public interface IAppDbContext
 
     DbSet<Domain.Premium.Payment> Payments { get; }
 
+    DbSet<Domain.Premium.PaymentNotice> PaymentNotices { get; }
+
     DbSet<Domain.Premium.PromoCode> PromoCodes { get; }
 
     DbSet<Domain.Teaching.Group> Groups { get; }

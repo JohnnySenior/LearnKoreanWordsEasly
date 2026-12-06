@@ -26,6 +26,51 @@
     <p role="status">@_status</p>
 }
 
+@* L-97: what learners said they paid from the Premium page, oldest first. *@
+<section class="card" id="kutilayotgan">
+    <h2>Kutilayotgan to‘lovlar</h2>
+    @if (_notices is null)
+    {
+        <p class="muted small-text">Yuklanmoqda…</p>
+    }
+    else if (_notices.Count == 0)
+    {
+        <p class="muted small-text">Hozircha to‘lov xabari yo‘q.</p>
+    }
+    else
+    {
+        <ul class="plain-list">
+            @foreach (var n in _notices)
+            {
+                var notice = n;
+                <li class="payment-notice-row">
+                    <p><strong>@notice.SenderName</strong> <span class="pill">@(notice.PaymentCode ?? "kod yo‘q")</span> <span class="muted small-text">@(notice.UserName ?? "—")</span></p>
+                    <p class="small-text">@(notice.Plan == SubscriptionPlan.Monthly ? "1 oy" : "3 oy") · <strong>@Format.Money(notice.Amount, notice.Currency)</strong>@(notice.PromoCode is { } pc ? $" · promo {pc}" : "") · o‘tkazdi: @(notice.PaidYesterday ? "kecha" : "bugun") (@Format.Day(notice.PaidOn))</p>
+                    <p class="muted small-text">Yuborildi: @Format.DayTime(notice.CreatedAt) (Koreya vaqti)</p>
+                    @if (_openNotice == notice.Id && _confirming)
+                    {
+                        <label class="field">Kelgan summa (@(notice.Currency == Currency.Uzs ? "so‘m" : "₩"))<input class="input" type="number" min="1" @bind="_noticeAmount" /></label>
+                        <label class="field">Izoh (ixtiyoriy)<input class="input" maxlength="500" @bind="_noticeNote" /></label>
+                        <button class="button small primary" disabled="@_busy" @onclick="() => ConfirmNoticeAsync(notice)">Tasdiqlash va Premium yoqish</button>
+                        <button class="button small" disabled="@_busy" @onclick="CloseNotice">Bekor</button>
+                    }
+                    else if (_openNotice == notice.Id)
+                    {
+                        <label class="field">Sabab (o‘quvchiga ko‘rinadi)<input class="input" maxlength="300" @bind="_reason" @bind:event="oninput" /></label>
+                        <button class="button small" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="() => DismissNoticeAsync(notice)">«Topilmadi» deb yuborish</button>
+                        <button class="button small" disabled="@_busy" @onclick="CloseNotice">Bekor</button>
+                    }
+                    else
+                    {
+                        <button class="button small primary" @onclick="() => OpenNotice(notice, true)">Tasdiqlash</button>
+                        <button class="button small" @onclick="() => OpenNotice(notice, false)">Topilmadi</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
 <section class="card">
     <h2>To‘lovni qayd etish</h2>
     <label class="field">
@@ -156,10 +201,64 @@
 
     private bool IsAdmin => Api.State.Me?.Roles.Contains(nameof(UserRoles.Admin)) == true;
 
+    // L-97: the pending payment notices.
+    private List<AdminPaymentNoticeDto>? _notices;
+    private Guid? _openNotice;
+    private bool _confirming;
+    private int _noticeAmount;
+    private string? _noticeNote;
+    private string? _reason;
+
+    private void OpenNotice(AdminPaymentNoticeDto notice, bool confirm) =>
+        (_openNotice, _confirming, _noticeAmount, _noticeNote, _reason) = (notice.Id, confirm, notice.Amount, null, null);
+
+    private void CloseNotice() => _openNotice = null;
+
+    private async Task ConfirmNoticeAsync(AdminPaymentNoticeDto notice)
+    {
+        (_busy, _error, _status) = (true, null, null);
+        // The notice's id is the payment's: a second click records nothing new.
+        var result = await Api.SendJsonAsync<PaymentDto>(HttpMethod.Post, $"api/admin/payment-notices/{notice.Id}/confirm", new ConfirmPaymentNoticeRequest(_noticeAmount, _noticeNote));
+        if (result.Value is { } payment)
+        {
+            _status = $"{notice.SenderName}: Premium {Format.DayMonth(payment.EndsAt)} gacha yoqildi.";
+            _openNotice = null;
+            await ReloadNoticesAsync();
+            _payments = (await Api.GetAsync<List<PaymentDto>>("api/admin/payments")).Value;
+        }
+        else
+        {
+            _error = result.Error;
+        }
+
+        _busy = false;
+    }
+
+    private async Task DismissNoticeAsync(AdminPaymentNoticeDto notice)
+    {
+        (_busy, _error, _status) = (true, null, null);
+        var result = await Api.SendJsonAsync<object>(HttpMethod.Post, $"api/admin/payment-notices/{notice.Id}/dismiss", new DismissPaymentNoticeRequest((_reason ?? "").Trim()));
+        if (result.Ok)
+        {
+            _status = $"{notice.SenderName}: «Topilmadi» deb yuborildi.";
+            _openNotice = null;
+            await ReloadNoticesAsync();
+        }
+        else
+        {
+            _error = result.Error;
+        }
+
+        _busy = false;
+    }
+
+    private async Task ReloadNoticesAsync() => _notices = (await Api.GetAsync<List<AdminPaymentNoticeDto>>("api/admin/payment-notices")).Value ?? _notices;
+
     protected override async Task OnInitializedAsync()
     {
         if (IsAdmin)
         {
+            await ReloadNoticesAsync();
             _payments = (await Api.GetAsync<List<PaymentDto>>("api/admin/payments")).Value;
             _promos = (await Api.GetAsync<List<PromoCodeDto>>("api/admin/promo-codes")).Value;
         }

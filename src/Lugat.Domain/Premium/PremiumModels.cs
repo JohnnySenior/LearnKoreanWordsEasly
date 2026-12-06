@@ -167,3 +167,69 @@ public sealed class PremiumView
 
     public int Count { get; set; }
 }
+
+public enum PaymentNoticeStatus
+{
+    Pending,
+    Confirmed,
+    Dismissed,
+    Cancelled,
+}
+
+/// <summary>
+/// L-97: "To‘lovni yubordim" — the learner says, in the app, that they transferred the money (spec §7.3). The admin
+/// finds the transfer and confirms it (a <see cref="Payment"/> is recorded with this notice's id) or dismisses it with
+/// a reason. A learner has at most one pending notice; the price is the server's, never the learner's.
+/// </summary>
+public sealed class PaymentNotice
+{
+    public const int MinNameLength = 2;
+
+    public const int MaxNameLength = 60;
+
+    public const int MaxReasonLength = 300;
+
+    public const int MaxSendsPerDay = 5;
+
+    public Guid Id { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public SubscriptionPlan Plan { get; set; }
+
+    public Currency Currency { get; set; }
+
+    /// <summary>The plan's price after the promo discount, worked out by the server when sent.</summary>
+    public int ExpectedAmount { get; set; }
+
+    public Guid? PromoCodeId { get; set; }
+
+    /// <summary>The name on the card the money came from, as the bank statement shows it.</summary>
+    public string SenderName { get; set; } = "";
+
+    /// <summary>The day the learner says they paid, in their own time zone (L-97: so‘m payers are in Tashkent).</summary>
+    public DateOnly PaidOn { get; set; }
+
+    public PaymentNoticeStatus Status { get; set; }
+
+    public string? DismissReason { get; set; }
+
+    /// <summary>The payment the admin recorded from it (its id is this notice's id).</summary>
+    public Guid? PaymentId { get; set; }
+
+    public Guid? ResolvedByUserId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>The last time the learner sent it (sending again updates the pending notice).</summary>
+    public DateTimeOffset SentAt { get; set; }
+
+    /// <summary>The learner's day of the last send and how many sends that day (at most <c>MaxSendsPerDay</c> in all).</summary>
+    public DateOnly SentOn { get; set; }
+
+    public int SendsOnDay { get; set; }
+
+    public DateTimeOffset? ResolvedAt { get; set; }
+
+    public uint Version { get; set; }
+}

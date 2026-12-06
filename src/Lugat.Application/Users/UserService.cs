@@ -243,6 +243,7 @@ public sealed class UserService(IAppDbContext db, TimeProvider time, IOperationL
         await db.ListeningSets.Where(x => x.OwnerId == userId).ExecuteDeleteAsync(ct);
         await db.Crosswords.Where(x => x.OwnerId == userId).ExecuteDeleteAsync(ct);
         await db.ReminderDeliveries.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.PaymentNotices.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct); // L-97: the card name is personal
         await db.ActivityDays.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GroupMembers.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         // A teacher's groups close with the account; their learners' own data stays theirs.

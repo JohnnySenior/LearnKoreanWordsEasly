@@ -6,7 +6,9 @@ namespace Lugat.Contracts;
 /// <param name="EndsAt">The end of the last paid or given period, when Premium is on.</param>
 /// <param name="PaymentCode">To write in the bank transfer note (spec §7.3).</param>
 /// <param name="PromoCode">The teacher's code the learner came with, filled in on the page (spec §9.1).</param>
-public sealed record PremiumStatusDto(bool IsPremium, DateTimeOffset? EndsAt, SubscriptionPlan? Plan, string PaymentCode, bool TrapNotesFree, string? PromoCode = null);
+/// <param name="Notice">L-97: the learner's latest payment notice while it is pending or was not found; else null.</param>
+public sealed record PremiumStatusDto(bool IsPremium, DateTimeOffset? EndsAt, SubscriptionPlan? Plan, string PaymentCode, bool TrapNotesFree, string? PromoCode = null,
+    PaymentNoticeDto? Notice = null);
 
 /// <param name="PriceUzs">The price for learners paying from Uzbekistan, in so‘m (L-48).</param>
 public sealed record PlanDto(SubscriptionPlan Plan, string Title, int PriceKrw, int Months, int PriceUzs = 0)
@@ -102,3 +104,42 @@ public sealed record TrialOfferDto(bool Eligible, int Days);
 
 /// <summary>L-64: a premium page opened for a feature (<see cref="PremiumFeatures"/> key), counted per day.</summary>
 public sealed record PremiumViewRequest(string Feature);
+
+/// <summary>
+/// L-97: "To‘lovni yubordim". The price comes from the server (plan, currency, promo); <paramref name="Yesterday"/>
+/// says the transfer was made the day before, in the learner's own time zone.
+/// </summary>
+public sealed record SendPaymentNoticeRequest(SubscriptionPlan Plan, Currency Currency, string? PromoCode, string SenderName, bool Yesterday);
+
+/// <param name="Amount">The price the server worked out (after the promo discount).</param>
+public sealed record PaymentNoticeDto(
+    Guid Id,
+    PaymentNoticeStatus Status,
+    SubscriptionPlan Plan,
+    Currency Currency,
+    int Amount,
+    string? PromoCode,
+    string SenderName,
+    DateOnly PaidOn,
+    string? DismissReason,
+    DateTimeOffset CreatedAt);
+
+/// <summary>A pending notice on the admin's payments page, with whom it is from.</summary>
+public sealed record AdminPaymentNoticeDto(
+    Guid Id,
+    Guid UserId,
+    string? UserName,
+    string? PaymentCode,
+    SubscriptionPlan Plan,
+    Currency Currency,
+    int Amount,
+    string? PromoCode,
+    string SenderName,
+    DateOnly PaidOn,
+    bool PaidYesterday,
+    DateTimeOffset CreatedAt);
+
+/// <param name="Amount">What actually arrived; the notice's price unless the admin changes it.</param>
+public sealed record ConfirmPaymentNoticeRequest(int Amount, string? Note);
+
+public sealed record DismissPaymentNoticeRequest(string Reason);

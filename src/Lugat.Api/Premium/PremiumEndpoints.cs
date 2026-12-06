@@ -24,6 +24,14 @@ public static class PremiumEndpoints
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/me/premium", (ClaimsPrincipal user, PremiumService s, CancellationToken ct) => s.StatusAsync(user.GetUserId(), ct));
         api.MapGet("/premium/plans", (PremiumService s) => s.Plans());
+        // L-97: "To‘lovni yubordim" — the learner tells us they paid; the server works out the price.
+        api.MapPost("/premium/notice", (SendPaymentNoticeRequest body, ClaimsPrincipal user, PremiumService s, CancellationToken ct) =>
+            s.SendNoticeAsync(user.GetUserId(), body, ct));
+        api.MapDelete("/premium/notice", async (ClaimsPrincipal user, PremiumService s, CancellationToken ct) =>
+        {
+            await s.CancelNoticeAsync(user.GetUserId(), ct);
+            return Results.NoContent();
+        });
         api.MapPost("/premium/promo/check", (PromoCheckRequest body, PremiumService s, CancellationToken ct) => s.CheckPromoAsync(body, ct))
             .RequireRateLimiting(AuthEndpoints.RateLimitPolicy); // no guessing codes
         // L-64: the earned trial after the first unit, and which locked feature brought the learner here.
@@ -44,6 +52,15 @@ public static class PremiumEndpoints
             s.RecordPaymentAsync(user.GetUserId(), body, ct));
         admin.MapPost("/payments/{id:guid}/refund", (Guid id, RefundPaymentRequest body, PremiumService s, CancellationToken ct) =>
             s.RefundAsync(id, body, ct));
+        // L-97: payment notices the learners sent from the Premium page.
+        admin.MapGet("/payment-notices", (PremiumService s, CancellationToken ct) => s.PendingNoticesAsync(ct));
+        admin.MapPost("/payment-notices/{id:guid}/confirm", (Guid id, ConfirmPaymentNoticeRequest body, ClaimsPrincipal user, PremiumService s, CancellationToken ct) =>
+            s.ConfirmNoticeAsync(user.GetUserId(), id, body, ct));
+        admin.MapPost("/payment-notices/{id:guid}/dismiss", async (Guid id, DismissPaymentNoticeRequest body, ClaimsPrincipal user, PremiumService s, CancellationToken ct) =>
+        {
+            await s.DismissNoticeAsync(user.GetUserId(), id, body, ct);
+            return Results.NoContent();
+        });
         admin.MapGet("/promo-codes", (PremiumService s, CancellationToken ct) => s.PromoCodesAsync(ct));
         admin.MapPost("/promo-codes", (CreatePromoCodeRequest body, PremiumService s, CancellationToken ct) => s.CreatePromoAsync(body, ct));
         return app;
