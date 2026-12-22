@@ -194,8 +194,10 @@ public sealed class CatalogDraftService(IAppDbContext db, AiGateway ai, TimeProv
           its Korean translation with the word replaced by exactly "___" (three underscores, once); answer — the
           word exactly as it stands in the gap; wrong — 1-3 Korean words in the same form that a beginner would
           wrongly pick (a word-for-word translation of the Uzbek, a similar word), each clearly wrong here even
-          read without the Uzbek sentence (never an antonym or a word giving another correct sentence: 있다 / 없다);
-          explanationUz — one short Uzbek sentence on why.
+          read without the Uzbek sentence (never an antonym or a word giving another correct sentence: 있다 / 없다;
+          never a synonym or a formal / informal pair that also fits: 아빠 / 아버지, 엄마 / 어머니, 집 / 댁, 밥 / 식사);
+          explanationUz — one or two short Uzbek sentences on why the answer is right and why EACH wrong option is
+          not, naming every wrong option in Hangul.
         Write Uzbek in Latin script with o‘ g‘ and ’; never Cyrillic. Korean in Hangul. Use only natural Korean you
         are sure of.
         """;

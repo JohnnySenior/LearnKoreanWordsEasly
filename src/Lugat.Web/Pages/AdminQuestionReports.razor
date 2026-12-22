@@ -66,7 +66,29 @@ else
     </ol>
 }
 
+@* L-98: questions the server's check doubts — the explanation does not name every wrong option, often because a
+   near-synonym was marked wrong. Fix or remove them on the unit page; the list updates by itself. *@
+@if (_doubtful is { Count: > 0 } doubtful)
+{
+    <SectionLabel Text="@($"Shubhali savollar · {doubtful.Count}")" />
+    <p class="muted small-text">Izohda har bir noto‘g‘ri variant tilga olinmagan. Ko‘pincha bu variant ham to‘g‘ri bo‘ladi (masalan 아빠 / 아버지). Bo‘lim sahifasida tuzating yoki «Savolni olib tashlash» ni bosing.</p>
+    <ol class="mistakes">
+        @foreach (var d in doubtful)
+        {
+            <li>
+                <span class="kicker">@d.UnitLabel · <span lang="ko">@d.Word</span></span>
+                <p class="sentence" lang="ko">@d.Sentence</p>
+                <p><span class="muted">To‘g‘ri:</span> <strong lang="ko">@d.Answer</strong> · <span class="muted">Noto‘g‘ri deb berilgan:</span> <span lang="ko">@string.Join(" · ", d.Wrong)</span></p>
+                <p class="small-text">@d.ExplanationUz</p>
+                <p class="small-text"><span class="muted">Izohda yo‘q:</span> <strong lang="ko">@string.Join(" · ", d.Unexplained)</strong></p>
+                <a class="button small" href="@($"kontent/{d.UnitId}")">Bo‘limda ochish</a>
+            </li>
+        }
+    </ol>
+}
+
 @code {
+    private List<DoubtfulQuestionDto>? _doubtful;
     private List<QuestionReportDto>? _reports;
     private string? _error;
     private bool _busy;
@@ -80,6 +102,7 @@ else
             var result = await Api.GetAsync<List<QuestionReportDto>>("api/admin/question-reports");
             _reports = result.Value;
             _error = result.Ok ? null : result.Error;
+            _doubtful = (await Api.GetAsync<List<DoubtfulQuestionDto>>("api/admin/doubtful-questions")).Value;
         }
     }
 

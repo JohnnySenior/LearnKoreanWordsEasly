@@ -77,7 +77,7 @@ public class CatalogTests
             return $$"""
                 {"id":{{id}},"translationUz":"{{translation}}","romanization":"Gada","exampleKo":"{{example}}","exampleUz":"Men buni qilaman.",
                  "trapUz":{{trap}},"theme":"Asosiy fe'l",
-                 "questions":[{"uzbek":"O‘zbekcha gap.","sentence":"저는 ___.","answer":"{{word}}","wrong":["다른말"],"explanationUz":"Shu so‘z mos."},
+                 "questions":[{"uzbek":"O‘zbekcha gap.","sentence":"저는 ___.","answer":"{{word}}","wrong":["다른말"],"explanationUz":"Shu so‘z mos, 다른말 emas."},
                               {"uzbek":"Bo‘shliqsiz.","sentence":"저는 {{word}}.","answer":"{{word}}","wrong":["다른말"],"explanationUz":"Buzuq."}]}
                 """;
         });
@@ -228,12 +228,17 @@ public class CatalogTests
         await admin.PostAsync("/api/admin/catalog/levels/A/split", null);
         var word = (await UnitAsync(editor, (await UnitsAsync(editor, CatalogLevel.A))[0].Id)).Words[0];
         UpdateCatalogWordRequest Good(uint version) => new("bo'lmoq", "doeda", "의사가 돼요.", "Shifokor bo'laman.", "  ", null,
-            [new("Men shifokor bo‘laman.", "저는 의사가 ___.", "돼요", ["해요"], "Bo‘lmoq — 되다.")], version);
+            [new("Men shifokor bo‘laman.", "저는 의사가 ___.", "돼요", ["해요"], "Bo‘lmoq — 되다, 해요 — qilmoq.")], version);
 
         var cyrillic = await editor.PutAsJsonAsync($"/api/admin/catalog/words/{word.Id}", Good(word.Version) with { TranslationUz = "бўлмоқ" }, ApiFactory.Json);
         var tooLong = await editor.PutAsJsonAsync($"/api/admin/catalog/words/{word.Id}", Good(word.Version) with { ExampleKo = "가 나 다 라 마 바 사 아 자." }, ApiFactory.Json);
         var noGap = await editor.PutAsJsonAsync($"/api/admin/catalog/words/{word.Id}",
             Good(word.Version) with { Questions = [new("Gap.", "저는 의사가 돼요.", "돼요", ["해요"], "Izoh.")] }, ApiFactory.Json);
+        // L-98: an explanation that leaves out a wrong option is refused with what is missing.
+        var unexplained = await editor.PutAsJsonAsync($"/api/admin/catalog/words/{word.Id}",
+            Good(word.Version) with { Questions = [new("Men shifokor bo‘laman.", "저는 의사가 ___.", "돼요", ["해요"], "Bo‘lmoq — 되다.")] }, ApiFactory.Json);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unexplained.StatusCode);
+        Assert.Contains("해요 izohda yo‘q", await unexplained.Content.ReadAsStringAsync());
         var saved = await ReadAsync<CatalogWordAdminDto>(await editor.PutAsJsonAsync($"/api/admin/catalog/words/{word.Id}", Good(word.Version), ApiFactory.Json));
         var stale = await editor.PutAsJsonAsync($"/api/admin/catalog/words/{word.Id}", Good(word.Version), ApiFactory.Json);
         var importByEditor = await editor.PostAsync("/api/admin/catalog/import", CatalogFiles.Upload(CatalogFiles.Xlsx(SmallList()), "a.xlsx"));

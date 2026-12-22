@@ -1103,3 +1103,11 @@ Muammo: Premium sahifasining yagona asosiy tugmasi «Chekni Telegramda yuborish�
 - **Egasiga xabar:** `Payments:NotifyTelegramChatId` (egasining Telegram ID raqami; bo‘sh — yuborilmaydi). Bot tugmasi «Ko‘rish» → admin/tolovlar. Xabar yuborilmasa ham notice saqlanadi.
 - **Maxfiylik:** kartadagi ism shaxsiy ma’lumot — hisob o‘chirilganda notice’lar ham o‘chadi (to‘lovlar esa hisob-kitob uchun qoladi, avvalgidek).
 - **Qilinmadi:** chek rasmini yuklash (maxfiylik; keyin alohida qaror), avtomatik bank tekshiruvi. Ishlab topilgan sinov (L-64), narxlar konfiguratsiyasi, `RecordPaymentAsync`/`RefundAsync` va obuna muddati qoidasi o‘zgarmadi.
+
+## L-98 · 2026-12-22 · «Qaysi so‘z to‘g‘ri?» savolida ma’nodosh «xato» variant
+
+Johnny mashqda: «[아빠]가 지금 집에 없어요» — «Dadam hozir uyda yo‘q». U 아버지 ni tanladi va xato deb sanaldi, izoh esa «아빠 to‘g‘ri, 엄마 noto‘g‘ri» — tanlangan variant haqida emas. 아버지 ham «ota/dada» (rasmiyroq), gap u bilan ham to‘g‘ri: savolda ikki to‘g‘ri javob bor edi. Sabab: AI promptida noto‘g‘ri variant «o‘xshash so‘z» bo‘lishi mumkin edi, ma’nodosh yoki rasmiy/og‘zaki juftlik taqiqlanmagan; server buni tekshirmasdi.
+- **Promptlar** (katalog qoralamasi `CatalogDraftService` va o‘quvchining o‘z so‘zlari `UsageService`): ma’nodosh yoki gapga to‘g‘ri tushadigan rasmiy/og‘zaki juftlik hech qachon noto‘g‘ri variant bo‘lmaydi (아빠 / 아버지, 엄마 / 어머니, 집 / 댁, 밥 / 식사); izoh har bir noto‘g‘ri variantni Hangulda nomlab, nega noto‘g‘riligini aytadi.
+- **Server tekshiruvi** (`UsageService.CheckQuestion` → `Unexplained`): izohda har bir noto‘g‘ri variant tilga olinmagan savol qabul qilinmaydi (tuslangan variant birinchi ikki bo‘g‘ini bilan sanaladi: 가져왔어요 ← «가져오다»). AI qoralamasida bunday savol tashlab yuboriladi; muharrir saqlaganda «… izohda yo‘q» degan aniq xato.
+- **Mavjud savollar:** `GET /api/admin/doubtful-questions` — nashr qilingan katalog savollaridan shu qoidadan o‘tmaganlari (AI chaqiruvisiz, har safar yangidan hisoblanadi). Admin «Savollardagi xatolar» sahifasida «Shubhali savollar» bo‘limi (bo‘limga havola bilan) va /admin da diqqat qatori. Admin bo‘lim sahifasida savolni tuzatadi yoki olib tashlaydi.
+- **Qilinmadi:** eski testlardagi bunday javoblar «Xatolarim»dan avtomatik olib tashlanmaydi (test natijasi o‘sha paytdagi savolni saqlaydi); kuchli model bilan qayta tekshiruv — pullik, kerak bo‘lsa alohida.

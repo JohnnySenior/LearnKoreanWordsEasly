@@ -289,8 +289,10 @@ public sealed class UsageService(IAppDbContext db, AiGateway ai, TimeProvider ti
 
     /// <summary>
     /// A well-formed "which word is right?" question or null: a Latin-script Uzbek sentence, the Korean one with
-    /// exactly one gap, a Hangul answer, 1-3 different Hangul wrong options and a Latin-script explanation.
-    /// Also used for the shared catalog questions (spec §2.4 step 3).
+    /// exactly one gap, a Hangul answer, 1-3 different Hangul wrong options and a Latin-script explanation that names
+    /// every wrong option (L-98: an explanation about another option does not help the learner who picked this one,
+    /// and the check catches a near-synonym slipped in as "wrong", e.g. 아버지 for 아빠). Also used for the shared
+    /// catalog questions (spec §2.4 step 3).
     /// </summary>
     public static UsageQuestion? CheckQuestion(string? uzbek, string? sentence, string? answer, IEnumerable<string?>? wrongOptions, string? explanationUz)
     {
@@ -301,11 +303,23 @@ public sealed class UsageService(IAppDbContext db, AiGateway ai, TimeProvider ti
             && wrong.Count > 0 && wrong.All(SentenceCheckService.ContainsHangul)
             && gaps == 1 && SentenceCheckService.ContainsHangul(sentence!)
             && uzbek is { } uz && SentenceCheckService.IsUzbekLatin(uz)
-            && explanationUz is { } ex && SentenceCheckService.IsUzbekLatin(ex);
+            && explanationUz is { } ex && SentenceCheckService.IsUzbekLatin(ex) && Unexplained(ex, wrong).Count == 0;
         return ok
             ? new UsageQuestion(Cut(uzbek!.Trim(), 300), Cut(sentence!.Trim(), 300), Cut(answer!, 100), wrong.Select(w => Cut(w, 100)).ToList(), Cut(explanationUz!.Trim(), 500))
             : null;
     }
+
+    /// <summary>
+    /// L-98: the wrong options the explanation does not mention. A conjugated option counts as named by its first two
+    /// Hangul syllables (가져왔어요 by 가져), so "가져오다" in the explanation is enough.
+    /// </summary>
+    public static List<string> Unexplained(string explanationUz, IEnumerable<string> wrong) =>
+        wrong.Where(w =>
+        {
+            var hangul = new string(w.Where(c => c is >= '\uAC00' and <= '\uD7A3').ToArray());
+            var stem = hangul.Length <= 2 ? hangul : hangul[..2];
+            return stem.Length == 0 || !explanationUz.Contains(stem, StringComparison.Ordinal);
+        }).ToList();
 
     private static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
 
@@ -337,8 +351,10 @@ public sealed class UsageService(IAppDbContext db, AiGateway ai, TimeProvider ti
           target word exactly as it stands in the gap (conjugated); wrong — 1-3 Korean words conjugated the same way
           that an Uzbek speaker would wrongly pick: the word-for-word translation of the Uzbek, a near-synonym, or the
           trap word, but each clearly wrong or unnatural in this sentence, even read without the Uzbek one (never an
-          antonym or a word giving another correct sentence: 있다 / 없다, 좋다 / 싫다, 가다 / 오다); explanationUz — one short Uzbek sentence
-          on why the answer is right and the others are not. Prefer questions about the trap when there is one.
+          antonym or a word giving another correct sentence: 있다 / 없다, 좋다 / 싫다, 가다 / 오다; never a synonym or a
+          formal / informal pair that also fits: 아빠 / 아버지, 엄마 / 어머니, 집 / 댁, 밥 / 식사); explanationUz — one or two
+          short Uzbek sentences on why the answer is right and why EACH wrong option is not, naming every wrong option
+          in Hangul. Prefer questions about the trap when there is one.
         Write Uzbek in Latin script with the apostrophes o‘ g‘ ’; never Cyrillic. Korean in Hangul. Use only what you
         are sure is natural Korean.
         """;

@@ -17,6 +17,25 @@ public sealed class CatalogAdminService(IAppDbContext db, TimeProvider time, IOp
 
     public const int MaxQuestions = 3;
 
+    /// <summary>
+    /// L-98: the catalog's "which word is right?" questions that fail today's check (the explanation names every wrong
+    /// option), in unit order. Read only: the admin fixes or removes them on the unit page.
+    /// </summary>
+    public async Task<IReadOnlyList<DoubtfulQuestionDto>> DoubtfulQuestionsAsync(CancellationToken ct)
+    {
+        var rows = await (from c in db.CatalogUsages.AsNoTracking()
+                          join w in db.CatalogWords on c.CatalogWordId equals w.Id
+                          join u in db.Units on w.UnitId equals u.Id
+                          orderby u.Level, u.Number, w.OrderInUnit
+                          select new { c.Questions, WordId = w.Id, w.Word, UnitId = u.Id, u.Level, u.Number }).ToListAsync(ct);
+        return rows.SelectMany(r => r.Questions
+                .Select(q => (q, Missing: Vocabulary.UsageService.Unexplained(q.ExplanationUz, q.Wrong)))
+                .Where(x => x.Missing.Count > 0)
+                .Select(x => new DoubtfulQuestionDto(r.UnitId, Study.LearnerItems.Label(r.Level, r.Number), r.WordId, r.Word,
+                    x.q.Sentence, x.q.Answer, x.q.Wrong, x.q.ExplanationUz, x.Missing)))
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<CatalogLevelAdminDto>> LevelsAsync(CancellationToken ct)
     {
         var words = await db.CatalogWords.GroupBy(w => w.Level).Select(g => new
@@ -192,6 +211,12 @@ public sealed class CatalogAdminService(IAppDbContext db, TimeProvider time, IOp
         var questions = new List<UsageQuestion>();
         foreach (var q in request.Questions ?? [])
         {
+            if (q.ExplanationUz is { } ex && UsageService.Unexplained(ex, (q.Wrong ?? []).Select(w => w?.Trim()).OfType<string>().Where(w => w.Length > 0 && w != q.Answer?.Trim())) is { Count: > 0 } missing)
+            {
+                // L-98: say exactly what is missing, so the editor can fix the question or remove the option.
+                throw new ValidationException($"Savol izohida har bir noto‘g‘ri variantni tilga oling: {string.Join(", ", missing)} izohda yo‘q.");
+            }
+
             questions.Add(UsageService.CheckQuestion(q.Uzbek, q.Sentence, q.Answer, q.Wrong, q.ExplanationUz)
                 ?? throw new ValidationException("Savol to‘liq emas: o‘zbekcha gap, bitta «___» bo‘shliqli koreyscha gap, javob, kamida bitta noto‘g‘ri variant va izoh kerak."));
         }

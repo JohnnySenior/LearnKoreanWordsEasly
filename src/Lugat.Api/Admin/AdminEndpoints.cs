@@ -30,6 +30,8 @@ public static class AdminEndpoints
         admin.MapGet("/metrics", (AdminService s, CancellationToken ct) => s.MetricsAsync(ct));
         admin.MapGet("/sources", (int? days, SourceService s, CancellationToken ct) => s.ReportAsync(days ?? 30, ct));
         admin.MapGet("/question-reports", (QuestionReportService s, CancellationToken ct) => s.OpenAsync(ct));
+        // L-98: published usage questions whose explanation does not name every wrong option.
+        admin.MapGet("/doubtful-questions", (Application.Catalog.CatalogAdminService s, CancellationToken ct) => s.DoubtfulQuestionsAsync(ct));
         admin.MapPost("/question-reports/{id:guid}/resolve", async (Guid id, ClaimsPrincipal user, QuestionReportService s, CancellationToken ct) =>
         {
             await s.ResolveAsync(user.GetUserId(), id, ct);

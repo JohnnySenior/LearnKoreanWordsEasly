@@ -292,7 +292,7 @@ public class MyWordTests
         $$"""{"words":[{{string.Join(",", System.Text.RegularExpressions.Regex.Matches(userContent, @"^(\d+)\. (\S+)", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(m => $$$"""
                 {"id":{{{m.Groups[1].Value}}},"phrases":[],"trapUz":null,"example":{"korean":"저는 {{{m.Groups[2].Value}}}.","uzbek":"Misol gap."},
-                 "questions":[{"uzbek":"O‘zbekcha gap.","sentence":"저는 ___.","answer":"{{{m.Groups[2].Value}}}","wrong":["다른말"],"explanationUz":"Shu so‘z mos."}]}
+                 "questions":[{"uzbek":"O‘zbekcha gap.","sentence":"저는 ___.","answer":"{{{m.Groups[2].Value}}}","wrong":["다른말"],"explanationUz":"Shu so‘z mos, 다른말 emas."}]}
                 """))}}]}""";
 
     [Fact]

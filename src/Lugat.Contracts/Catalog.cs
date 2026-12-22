@@ -174,3 +174,18 @@ public sealed record ContentAutopilotDto(
 
 /// <summary>L-93: the /alifbo recordings kept in the file store; <paramref name="Failed"/> are the texts the voice did not record this time.</summary>
 public sealed record AlphabetAudioDto(int Ready, int Total, IReadOnlyList<string> Failed);
+
+/// <summary>
+/// L-98: a published "which word is right?" question whose explanation does not name every wrong option — often a
+/// near-synonym marked wrong (아버지 for 아빠). Found by a server check, for the admin to fix or remove.
+/// </summary>
+public sealed record DoubtfulQuestionDto(
+    Guid UnitId,
+    string UnitLabel,
+    Guid WordId,
+    string Word,
+    string Sentence,
+    string Answer,
+    IReadOnlyList<string> Wrong,
+    string ExplanationUz,
+    IReadOnlyList<string> Unexplained);
