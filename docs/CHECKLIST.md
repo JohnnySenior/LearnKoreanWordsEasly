@@ -815,3 +815,9 @@ Bosqichlar spec §13 bo‘yicha.
 - [ ] Johnny: admin «Tasdiqlash» bosganda Premium yoqiladi va karta yo‘qoladi.
 - [ ] Johnny: «Topilmadi» sababi o‘quvchiga (sahifada va botda) ko‘rinadi.
 - [ ] Johnny: kichik ekranda (360px) forma va tugmalar sig‘adi.
+
+**«Qaysi so‘z to‘g‘ri?» savollari (L-98, 2026-12-22):**
+- [x] Promptlar: ma’nodosh / rasmiy-og‘zaki juftlik xato variant bo‘lmaydi, izoh har variantni nomlaydi. Server: izohda variant nomlanmagan savol qabul qilinmaydi; muharrirga aniq xato.
+- [x] Admin «Savollardagi xatolar» da «Shubhali savollar» va /admin da diqqat qatori (`GET /api/admin/doubtful-questions`).
+- [x] Testlar: `UsageQuestionCheckTests` (아빠/아버지 holati, tuslangan variant), `DoubtfulQuestionsTests` (faqat admin, faqat shubhali savol), muharrir xatosi (`CatalogTests`).
+- [ ] Johnny: admin «Savollardagi xatolar» sahifasidagi shubhali savollarni ko‘rib, tuzatish yoki olib tashlash (아빠 savoli ham shu yerda chiqadi).

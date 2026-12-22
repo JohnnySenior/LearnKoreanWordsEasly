@@ -84,6 +84,12 @@
             _attention.Add((reports.Count, "Savolda xato bor, deb yozishdi", "admin/savollar"));
         }
 
+        // L-98: questions the server's check doubts (the explanation does not name every wrong option).
+        if ((await Api.GetAsync<List<DoubtfulQuestionDto>>("api/admin/doubtful-questions")).Value is { Count: > 0 } doubtful)
+        {
+            _attention.Add((doubtful.Count, "ta shubhali savol (izohda variant yo‘q)", "admin/savollar"));
+        }
+
         if ((await Api.GetAsync<List<TeacherCommissionDto>>("api/admin/commissions")).Value is { } commissions
             && commissions.Count(c => !c.Paid && c.Commission > 0) is > 0 and var unpaid)
         {

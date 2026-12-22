@@ -45,7 +45,7 @@ public class UsageTests
                     {"id":{{id}},"phrases":[{"korean":"{{word}} 1","uzbek":"birinchi ibora"},{"korean":"no hangul","uzbek":"x"}],
                      "trapUz":{{trap}},"example":{"korean":"저는 {{word}}.","uzbek":"Misol gap."},
                      "questions":[
-                       {"uzbek":"O‘zbekcha gap.","sentence":"저는 ___.","answer":"{{word}}","wrong":["다른말","{{word}}"],"explanationUz":"Shu so‘z mos."},
+                       {"uzbek":"O‘zbekcha gap.","sentence":"저는 ___.","answer":"{{word}}","wrong":["다른말","{{word}}"],"explanationUz":"Shu so‘z mos, 다른말 emas."},
                        {"uzbek":"Bo‘shliqsiz gap.","sentence":"저는 {{word}}.","answer":"{{word}}","wrong":["다른말"],"explanationUz":"Buzuq savol."}]}
                     """;
             });
@@ -145,7 +145,7 @@ public class UsageTests
         var history = (await client.GetFromJsonAsync<List<TestSummaryDto>>("/api/tests?category=Vocabulary", Json))!;
 
         Assert.Equal(0, finished.Score);
-        Assert.All(finished.Questions, q => Assert.Equal("Shu so‘z mos.", q.Explanation));
+        Assert.All(finished.Questions, q => Assert.Equal("Shu so‘z mos, 다른말 emas.", q.Explanation));
         Assert.Equal(6, mistakes.Words.Count);
         Assert.All(mistakes.Words, w => Assert.Contains("qo‘llanish", w.Sources));
         Assert.Contains(history, h => h.Id == test.Id);
